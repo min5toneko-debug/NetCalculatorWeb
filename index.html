@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>세후 급여 역산 계산기 | 실수령액 → 세전 급여·4대보험</title>
+<meta name="description" content="실수령(세후) 월급여를 입력하면 세전 급여와 4대보험·소득세를 역산하는 계산기">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page">
+  <header class="site-header">
+    <h1>세후 급여 역산 계산기</h1>
+    <p class="subtitle">실수령(세후) 월급여를 입력하면 세전 급여와 4대보험·소득세를 역산해줍니다.</p>
+  </header>
+
+  <main>
+    <form id="calcForm" class="card">
+      <div class="field">
+        <label for="netPay">실수령 월급여 (원)</label>
+        <input type="number" id="netPay" name="netPay" min="0" step="10000" placeholder="예: 3000000" required>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="dependents">공제대상가족 수</label>
+          <select id="dependents" name="dependents">
+            <option value="1" selected>1명 (본인만)</option>
+            <option value="2">2명</option>
+            <option value="3">3명</option>
+            <option value="4">4명</option>
+            <option value="5">5명</option>
+            <option value="6">6명</option>
+            <option value="7">7명</option>
+            <option value="8">8명</option>
+            <option value="9">9명</option>
+            <option value="10">10명</option>
+            <option value="11">11명</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="withholdingRatio">원천징수 비율</label>
+          <select id="withholdingRatio" name="withholdingRatio">
+            <option value="0.8" selected>80% (기본)</option>
+            <option value="1.0">100%</option>
+            <option value="1.2">120%</option>
+          </select>
+        </div>
+      </div>
+
+      <details class="nontaxable-details">
+        <summary>비과세 항목 입력 (해당 시에만, 선택)</summary>
+        <div class="field-row">
+          <div class="field">
+            <label for="meal">식대 (월 20만원 한도)</label>
+            <input type="number" id="meal" name="meal" min="0" step="1000" value="0">
+          </div>
+          <div class="field">
+            <label for="car">자가운전보조금 (월 20만원 한도)</label>
+            <input type="number" id="car" name="car" min="0" step="1000" value="0">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="childcare">출산·보육수당 (월 20만원 한도)</label>
+            <input type="number" id="childcare" name="childcare" min="0" step="1000" value="0">
+          </div>
+          <div class="field">
+            <label for="dutyTravel">일직·숙직료/여비 (한도 없음)</label>
+            <input type="number" id="dutyTravel" name="dutyTravel" min="0" step="1000" value="0">
+          </div>
+        </div>
+      </details>
+
+      <button type="submit" class="submit-btn">계산하기</button>
+    </form>
+
+    <section id="resultSection" class="card result-section" hidden>
+      <h2>계산 결과</h2>
+
+      <div class="result-highlight">
+        <div class="result-highlight-item">
+          <span class="label">세전 월급여</span>
+          <span class="value" id="outGrossMonthly">-</span>
+        </div>
+        <div class="result-highlight-item">
+          <span class="label">세전 연급여</span>
+          <span class="value" id="outGrossAnnual">-</span>
+        </div>
+      </div>
+
+      <h3>근로자 공제 내역</h3>
+      <table class="result-table">
+        <tbody>
+          <tr><th>국민연금</th><td id="outNp">-</td></tr>
+          <tr><th>건강보험</th><td id="outHp">-</td></tr>
+          <tr><th>장기요양보험</th><td id="outLtc">-</td></tr>
+          <tr><th>고용보험</th><td id="outEp">-</td></tr>
+          <tr><th>소득세</th><td id="outIncomeTax">-</td></tr>
+          <tr><th>지방소득세</th><td id="outLocalTax">-</td></tr>
+          <tr class="total-row"><th>총 공제액</th><td id="outDeductionTotal">-</td></tr>
+        </tbody>
+      </table>
+
+      <h3>사업자 추가 부담 내역</h3>
+      <table class="result-table">
+        <tbody>
+          <tr><th>국민연금</th><td id="outEmployerNp">-</td></tr>
+          <tr><th>건강보험</th><td id="outEmployerHp">-</td></tr>
+          <tr><th>장기요양보험</th><td id="outEmployerLtc">-</td></tr>
+          <tr><th>고용보험</th><td id="outEmployerEp">-</td></tr>
+          <tr class="total-row"><th>사업자 부담 합계</th><td id="outEmployerTotal">-</td></tr>
+          <tr class="total-row"><th>사업자 총 지출액 (세전+부담)</th><td id="outEmployerCost">-</td></tr>
+        </tbody>
+      </table>
+
+      <h3>검증</h3>
+      <table class="result-table">
+        <tbody>
+          <tr><th>비과세 합계</th><td id="outNonTaxableSum">-</td></tr>
+          <tr><th>재계산 실수령액</th><td id="outVerifyNet">-</td></tr>
+          <tr><th>오차 (0원이 정상)</th><td id="outVerifyDiff">-</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card notice">
+      <h2>안내</h2>
+      <ul>
+        <li>산재보험은 업종별로 요율이 달라 이 계산기에서 제외되었습니다.</li>
+        <li>소득세는 2026년 근로소득 간이세액표 기준 원천징수 추정치이며, 실제 세액은 연말정산에서 확정됩니다.</li>
+        <li>4대보험료·소득세·지방소득세는 관련 법령(국민연금법 시행령, 국고금관리법, 고용산재보험료징수법, 지방회계법)에 따라 10원 미만을 절사하여 계산합니다.</li>
+        <li>계산은 이분탐색(35회 반복) 방식으로 역산되며, 공제액이 10원·5,000원 단위로 계단식 변동하는 특성상 아주 드물게 실수령액이 요청액보다 소폭(수백~수천원) 많아질 수 있습니다. 요청액보다 적어지는 경우는 없습니다.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>본 계산기는 참고용이며 법적 효력이 없습니다. 정확한 급여·세무 처리는 세무 전문가와 상담하세요.</p>
+  </footer>
+</div>
+
+<script src="js/taxTable.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
