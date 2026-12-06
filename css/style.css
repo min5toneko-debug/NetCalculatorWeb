@@ -143,6 +143,22 @@ select:focus {
   margin-bottom: 12px;
 }
 
+.form-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  color: #b3261e;
+  background: #fdecea;
+  border-radius: 8px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .form-error {
+    color: #ffb4ab;
+    background: #3b1d1b;
+  }
+}
+
 .submit-btn {
   width: 100%;
   padding: 13px;

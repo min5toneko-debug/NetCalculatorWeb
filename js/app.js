@@ -245,39 +245,61 @@ if (typeof document !== 'undefined') {
     document.getElementById('resultSection').hidden = false;
   }
 
-  // 마지막 계산의 입력/결과. 다운로드 시 화면 값이 아닌 이 스냅샷을 사용한다
-  // (계산 후 폼을 수정해도 보고서는 실제 계산된 조건과 일치하도록).
+  // 마지막 계산의 입력/결과. 다운로드는 이 스냅샷을 사용한다.
+  // 첫 계산 이후에는 입력이 바뀔 때마다 자동 재계산되므로 화면 결과와 항상 일치한다.
   let lastCalc = null;
 
-  function onSubmit(e) {
-    e.preventDefault();
-    const input = readForm();
-    if (!input.netPay || input.netPay <= 0) {
-      window.alert('실수령 월급여를 입력해 주세요.');
-      return;
+  // 입력 오류를 버튼 위에 표시 (자동 재계산 중 경고창이 반복해서 뜨지 않도록 alert 대신 사용)
+  function showError(message) {
+    const el = document.getElementById('formError');
+    if (el) {
+      el.textContent = message;
+      el.hidden = !message;
     }
+    if (message) {
+      lastCalc = null;
+      document.getElementById('resultSection').hidden = true;
+    }
+  }
+
+  // 입력 검사. 문제가 있으면 오류 문구, 없으면 ''를 돌려준다.
+  function validate(input, result) {
+    if (!input.netPay || input.netPay <= 0) return '실수령 월급여를 입력해 주세요.';
     // 자녀는 공제대상가족에 포함되므로 (가족 수 - 본인 1명)을 넘을 수 없다
     if (input.children > input.dependents - 1) {
-      window.alert(
-        `8~20세 자녀 수(${input.children}명)가 본인을 제외한 공제대상가족 수(${input.dependents - 1}명)보다 많습니다.\n` +
-        '자녀도 공제대상가족 수에 포함해서 선택해 주세요. (예: 본인 + 자녀 1명 = 2명)'
-      );
-      return;
+      return `8~20세 자녀 수(${input.children}명)가 본인을 제외한 공제대상가족 수(${input.dependents - 1}명)보다 많습니다. ` +
+        '자녀도 공제대상가족 수에 포함해서 선택해 주세요. (예: 본인 + 자녀 1명 = 2명)';
     }
-    const result = calculate(input);
     // 비과세 합계가 실수령액 이상이면 과세기준 급여가 0 이하가 되어 역산이 불가능하다
     // (예: 실수령 350000원에 식대·자가운전 각 20만원 → 과세기준 -50,000원 → 세전 급여가 음수로 계산됨).
     if (result.taxableNet <= 0) {
-      lastCalc = null;
-      document.getElementById('resultSection').hidden = true;
-      window.alert(
-        `비과세 합계(${fmt(result.nonTaxable.sum)}원)가 실수령 월급여(${fmt(input.netPay)}원)보다 크거나 같아 계산할 수 없습니다.\n` +
-        '실수령 월급여 금액(자릿수)을 다시 확인해 주세요.'
-      );
-      return;
+      return `비과세 합계(${fmt(result.nonTaxable.sum)}원)가 실수령 월급여(${fmt(input.netPay)}원)보다 크거나 같아 계산할 수 없습니다. ` +
+        '실수령 월급여 금액(자릿수)을 다시 확인해 주세요.';
     }
+    return '';
+  }
+
+  function recalc() {
+    const input = readForm();
+    const result = calculate(input);
+    const error = validate(input, result);
+    showError(error);
+    if (error) return;
     lastCalc = { input, result, at: new Date() };
     render(result);
+  }
+
+  // 계산하기를 한 번 누른 뒤에는 입력 변경 시 자동 재계산
+  let autoRecalc = false;
+
+  function onSubmit(e) {
+    e.preventDefault();
+    autoRecalc = true;
+    recalc();
+  }
+
+  function onFormChange() {
+    if (autoRecalc) recalc();
   }
 
   const pad2 = (n) => String(n).padStart(2, '0');
@@ -446,6 +468,8 @@ if (typeof document !== 'undefined') {
     const form = document.getElementById('calcForm');
     if (form) {
       form.addEventListener('submit', onSubmit);
+      form.addEventListener('input', onFormChange);
+      form.addEventListener('change', onFormChange);
       attachAmountHints(form);
     }
     // 적용 연도 기본값: 오늘 날짜 기준 (2027년이 되면 자동으로 2027년 요율)
